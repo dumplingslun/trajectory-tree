@@ -78,6 +78,23 @@
       "file": "plugin/trajectory-tools/lib/inspect-models/session.js",
       "function": {"operation_caller": true},
       "operation": {"label": "recordedDiagnostics"}
+    },
+    {
+      "id": "overview-cache-publish-before-prune",
+      "kind": "diagnostic",
+      "file": "plugin/analysis-view/lib/eval/overview/persisted-cache.mjs",
+      "function": {
+        "operation_caller": true
+      },
+      "operation": {
+        "label": "this.prune"
+      },
+      "required_before": {
+        "call": {
+          "label": "rename"
+        }
+      },
+      "assert": "covered"
     }
   ]
 }
