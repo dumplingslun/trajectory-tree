@@ -22,6 +22,9 @@ Antigravity 另提供[上下文与用量前端插件](../plugin/antigravity/READ
 | 加载项管理 | 右侧抽屉汇总 Skill 使用情况，按预设独立停用与恢复；工具、插件明确作用范围与缓存影响 | [交互与原生路径](capability-management.md) · [可撤回覆盖](capability-management.md#可撤回覆盖与原生清理) · [策略组件](../plugin/analysis-view/lib/skill-policy.js) |
 | 报告 | 从 Eval 同切点指标组织结论、交叉分布、证据流程图与构成图，装配为独立 HTML | [写作规范](../report/WRITING.md) · [组件与绑定](../report/AUTHORING.md) · [流程图](../report/flow.mjs) · [编写流程](report-authoring-workflow.md) · [渲染入口](../scripts/trajectory-report.mjs) |
 | 代码状态 | 当前模块、依赖、复杂度与本轮代码复核 | [代码状态](code-status.md) · [扫描与处理](code-scan-review.md) · [生成脚本](../scripts/code-status.mjs) |
+| 统一 CLI 与本地工作台 | 自动发现 5 宿主本机会话，提供总览、会话按需懒读、脱敏报告导出与一键体检/安装 | [CLI 入口](../bin/trajectory-tree.mjs) · [跨宿主发现](../lib/host-discovery.mjs) · [发现缓存](../lib/discovery-cache.mjs) · [本地工作台](../workbench/server.mjs) · [脱敏导出](../lib/redact-report.mjs) |
+| 声明式规则与优化对照 | 支持纯 JSON 自定义诊断规则与历史回放，记录优化锚点并做 Before/After 对照与混杂告警 | [自定义规则](../lib/custom-rules.mjs) · [优化锚点](../lib/interventions.mjs) · [对照引擎](../analyzers/cohort-compare.mjs) |
+| 任务验收 Eval | 按冻结切点制备跨宿主证据包，强制校验三态/多维判定与引用 seq，独立持久化复核记录 | [证据包与校验](../analyzers/acceptance-packet.mjs) · [判定存储](../lib/verdict-store.mjs) |
 | 测试与分发 | 检查关系、记录覆盖、浏览器交互及真实归档包入口 | [关系与回归](relation-ci.md) · [验收语料](../experiments/README.md#任务验收-eval) · [包验收](../scripts/test-trajectory-packages.mjs) |
 
 [代码语义地图](code-map.md)记录入口、数据流和 CR 观察到的源码依赖。维护目标见[路线图](ROADMAP.md)，早期草案、探针与实验结果见[历史归档](archive/README.md)。
