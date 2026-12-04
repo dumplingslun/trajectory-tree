@@ -90,6 +90,7 @@ jobs:
           test/cli-test.mjs
           test/custom-rules-test.mjs
           test/cohort-compare-test.mjs
+          test/acceptance-packet-test.mjs
           view/assets/ui-locale-test.mjs
           scripts/ui-literals-test.mjs
           lib/tool-behavior-test.mjs
