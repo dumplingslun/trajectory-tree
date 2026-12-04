@@ -14,12 +14,15 @@ import { renderRedactedReportHtml } from '../lib/redact-report.mjs';
 import { WorkbenchSessionCache } from './session-loader.mjs';
 
 const UI_ROOT = fileURLToPath(new URL('./ui/', import.meta.url));
+const FONTS_ROOT = fileURLToPath(new URL('../plugin/analysis-view/lib/trace/fonts/', import.meta.url));
 const MAX_POST_BYTES = 1024 * 1024;
 const DEFAULT_OVERVIEW_SAMPLE = 24;
 
 const STATIC_FILES = Object.freeze({
-  '/style.css': { file: 'style.css', type: 'text/css; charset=utf-8' },
-  '/app.js': { file: 'app.js', type: 'text/javascript; charset=utf-8' },
+  '/style.css': { root: UI_ROOT, file: 'style.css', type: 'text/css; charset=utf-8', cache: 'no-cache' },
+  '/app.js': { root: UI_ROOT, file: 'app.js', type: 'text/javascript; charset=utf-8', cache: 'no-cache' },
+  '/fonts/Geist-Variable.woff2': { root: FONTS_ROOT, file: 'Geist-Variable.woff2', type: 'font/woff2', cache: 'public, max-age=86400' },
+  '/fonts/GeistMono-Variable.woff2': { root: FONTS_ROOT, file: 'GeistMono-Variable.woff2', type: 'font/woff2', cache: 'public, max-age=86400' },
 });
 
 function safeJsonScript(value) {
@@ -176,20 +179,41 @@ export function createWorkbenchHandler(options = {}) {
       },
       byHost: hostStats,
       projects: [...projects.entries()].map(([key, name]) => ({ key, name })).sort((a, b) => a.name.localeCompare(b.name)),
-      topSignals: summarizedFindings.groups.slice(0, 15).map(g => ({
-        code: g.code,
-        label: g.label,
-        tool: g.tool,
-        focus: g.focus,
-        count: g.count,
-        turns: g.turns,
-        sessions: g.sessions,
-        directions: g.directions,
-        observationOnly: g.observationOnly,
-        customRule: g.customRule ?? null,
-        signals: g.signals.slice(0, 3),
-      })),
+      topSignals: summarizedFindings.groups.slice(0, 15).map(g => {
+        const seenRef = new Set();
+        const sampleSessions = [];
+        for (const r of g.entries ?? []) {
+          const refKey = `${r.host}:${r.session}`;
+          if (!r.session || seenRef.has(refKey)) continue;
+          seenRef.add(refKey);
+          sampleSessions.push({ host: r.host, id: r.session, seq: r.seq });
+          if (sampleSessions.length >= 3) break;
+        }
+        return {
+          code: g.code,
+          label: g.label,
+          tool: g.tool,
+          focus: g.focus,
+          count: g.count,
+          turns: g.turns,
+          sessions: g.sessions,
+          directions: g.directions,
+          observationOnly: g.observationOnly,
+          customRule: g.customRule ?? null,
+          signals: g.signals.slice(0, 3),
+          sampleSessions,
+          sampleEvidence: g.entries?.[0]?.evidence || g.entries?.[0]?.reportedMessage?.slice(0, 140) || '',
+        };
+      }),
       unclassifiedCount: summarizedFindings.unclassified.length,
+      unclassifiedSamples: summarizedFindings.unclassified.slice(0, 5).map(r => ({
+        host: r.host,
+        id: r.session,
+        seq: r.seq,
+        tool: r.tool,
+        exitCode: r.exitCode ?? null,
+        evidence: r.evidence || r.reportedMessage?.slice(0, 160) || '',
+      })),
       ruleSources: rules.bundle.sources,
       loadErrors,
     };
@@ -248,10 +272,10 @@ export function createWorkbenchHandler(options = {}) {
 
       if (req.method === 'GET' && Object.hasOwn(STATIC_FILES, path)) {
         const entry = STATIC_FILES[path];
-        const content = await readFile(join(UI_ROOT, entry.file));
+        const content = await readFile(join(entry.root, entry.file));
         res.writeHead(200, {
           'content-type': entry.type,
-          'cache-control': 'no-cache',
+          'cache-control': entry.cache || 'no-cache',
           'x-content-type-options': 'nosniff',
         });
         res.end(content);

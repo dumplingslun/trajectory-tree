@@ -168,12 +168,20 @@ test('local cross-host workbench serves UI, enforces CSRF/static allowlist, and 
     const base = server.url.replace(/\/$/, '');
     const postHeaders = { 'content-type': 'application/json', 'x-trajectory-token': server.csrfToken };
 
-    // 1. Static UI & path traversal protection
+    // 1. Static UI, valid bootstrap JSON, bundled Geist fonts & path traversal protection
     const htmlRes = await fetch(base + '/');
     assert.equal(htmlRes.status, 200);
-    assert.ok((await htmlRes.text()).includes(server.csrfToken));
+    const htmlText = await htmlRes.text();
+    assert.ok(!htmlText.includes('__WORKBENCH_BOOTSTRAP__'));
+    const bootMatch = /<script id="workbench-bootstrap" type="application\/json">([\s\S]*?)<\/script>/.exec(htmlText);
+    assert.ok(bootMatch);
+    assert.equal(JSON.parse(bootMatch[1]).csrfToken, server.csrfToken);
     assert.equal((await fetch(base + '/style.css')).status, 200);
     assert.equal((await fetch(base + '/app.js')).status, 200);
+    const fontRes = await fetch(base + '/fonts/Geist-Variable.woff2');
+    assert.equal(fontRes.status, 200);
+    assert.equal(fontRes.headers.get('content-type'), 'font/woff2');
+    assert.equal((await fetch(base + '/fonts/GeistMono-Variable.woff2')).status, 200);
     assert.equal((await fetch(base + '/../package.json')).status, 404);
 
     // 2. CSRF protection rejects missing token & cross-site POST
