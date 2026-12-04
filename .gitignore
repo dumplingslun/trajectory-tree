@@ -24,6 +24,7 @@ dsh-spill-*/
 *.tmp
 *.sqlite
 *.sqlite-*
+.trajectory-tree/cache/
 
 # OS / editor
 .DS_Store
