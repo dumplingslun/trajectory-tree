@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Trajectory Tree · Cross-Host Workbench</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="dot" aria-hidden="true"></span>
+      <strong>Trajectory Tree</strong>
+      <span class="sub" data-i18n="subtitle">跨宿主本地工作台</span>
+    </div>
+    <nav class="tabs" role="tablist" aria-label="Workbench views">
+      <button class="tab active" data-tab="overview" role="tab" aria-selected="true"><span data-i18n="tabOverview">总览</span><kbd>1</kbd></button>
+      <button class="tab" data-tab="sessions" role="tab" aria-selected="false"><span data-i18n="tabSessions">会话轨迹</span><kbd>2</kbd></button>
+      <button class="tab" data-tab="compare" role="tab" aria-selected="false"><span data-i18n="tabCompare">优化对照</span><kbd>3</kbd></button>
+      <button class="tab" data-tab="rules" role="tab" aria-selected="false"><span data-i18n="tabRules">规则实验室</span><kbd>4</kbd></button>
+      <button class="tab" data-tab="acceptance" role="tab" aria-selected="false"><span data-i18n="tabAcceptance">任务验收</span><kbd>5</kbd></button>
+    </nav>
+    <div class="controls">
+      <button id="btn-lang" class="btn" title="Switch language">EN</button>
+      <button id="btn-theme" class="btn" title="Toggle light/dark theme" aria-label="Toggle theme">◐</button>
+      <button id="btn-shortcuts" class="btn" title="Keyboard shortcuts (?)" aria-label="Keyboard shortcuts">?</button>
+    </div>
+  </header>
+
+  <div class="filter-bar">
+    <div class="host-bar" id="host-bar" role="group" aria-label="Host filters"></div>
+    <div class="controls">
+      <select id="filter-project" aria-label="Project filter">
+        <option value="" data-i18n="allProjects">全部项目</option>
+      </select>
+      <select id="filter-days" aria-label="Time window">
+        <option value="1" data-i18n="days1">近 1 天</option>
+        <option value="7" selected data-i18n="days7">近 7 天</option>
+        <option value="30" data-i18n="days30">近 30 天</option>
+        <option value="all" data-i18n="daysAll">全部时间</option>
+      </select>
+      <div class="search-wrap">
+        <input id="filter-query" type="search" data-i18n-placeholder="searchPlaceholder" placeholder="搜索会话 / ID…" />
+        <kbd class="search-kbd">/</kbd>
+      </div>
+      <button id="btn-refresh" class="btn" data-i18n="refresh">刷新</button>
+    </div>
+  </div>
+
+  <main class="workspace">
+    <!-- TAB 1: OVERVIEW -->
+    <section class="panel active" id="tab-overview" role="tabpanel">
+      <div class="kpi-grid" id="overview-kpis"></div>
+      <div class="split-2">
+        <div class="card">
+          <div class="card-head">
+            <h2 data-i18n="hostDistribution">宿主分布与数据覆盖</h2>
+            <span class="muted" id="overview-scope"></span>
+          </div>
+          <div class="host-cards" id="overview-hosts"></div>
+        </div>
+        <div class="card">
+          <div class="card-head">
+            <h2 data-i18n="topFailureSignals">高频失败与异常线索</h2>
+            <span class="muted" id="overview-rules-meta"></span>
+          </div>
+          <div id="overview-signals"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: SESSIONS & TRACE -->
+    <section class="panel" id="tab-sessions" role="tabpanel">
+      <div class="master-detail">
+        <aside class="card session-list-pane">
+          <div class="card-head">
+            <h2 data-i18n="crossHostSessions">跨宿主会话</h2>
+            <span class="muted" id="session-count">0</span>
+          </div>
+          <div class="muted list-hint" data-i18n="listNavHint">快捷键：j / k 切换会话，/ 搜索</div>
+          <div id="session-list" class="session-list" role="listbox" aria-label="Discovered sessions"></div>
+        </aside>
+        <div class="card session-detail-pane">
+          <div class="card-head sticky-head">
+            <div class="detail-heading">
+              <h2 id="detail-title" data-i18n="selectSessionPrompt">选择左侧会话查看轨迹与 Eval</h2>
+              <div class="muted" id="detail-meta"></div>
+            </div>
+            <div class="actions">
+              <button id="btn-toggle-errors" class="btn" disabled data-i18n="errorsOnly">只看报错</button>
+              <button id="btn-toggle-turns" class="btn" disabled data-i18n="collapseAll">折叠轮次</button>
+              <button id="btn-to-acceptance" class="btn" disabled data-i18n="startAcceptance">发起验收 Eval</button>
+              <button id="btn-export-session" class="btn primary" disabled data-i18n="exportRedacted">导出脱敏报告</button>
+            </div>
+          </div>
+          <div id="detail-strip" class="detail-strip" hidden></div>
+          <div id="detail-body" class="detail-body">
+            <p class="empty" data-i18n="selectSessionDesc">点击任意会话加载执行轮次、工具反馈、缓存回落与按需正文读取。</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: BEFORE / AFTER COMPARE -->
+    <section class="panel" id="tab-compare" role="tabpanel">
+      <div class="split-2">
+        <div class="card">
+          <div class="card-head">
+            <h2 data-i18n="recordInterventionTitle">记录优化锚点（Intervention Checkpoint）</h2>
+            <span class="muted">.trajectory-tree/interventions.jsonl</span>
+          </div>
+          <form id="intervention-form" class="form-grid">
+            <input name="title" required data-i18n-placeholder="interventionPlaceholder" placeholder="变更标题（例：精简 AGENTS.md 与重复 Skill 描述）" />
+            <div class="form-row">
+              <select name="exitType">
+                <option value="knowledge" data-i18n="exitKnowledge">提炼知识与去重 (knowledge)</option>
+                <option value="repair" data-i18n="exitRepair">修环境或实现 (repair)</option>
+                <option value="capability" data-i18n="exitCapability">能力启停与调整 (capability)</option>
+                <option value="recover" data-i18n="exitRecover">恢复观察与重跑 (recover)</option>
+              </select>
+              <select name="host">
+                <option value="" data-i18n="allHostsOption">全部宿主</option>
+                <option value="dsh">DSH</option>
+                <option value="claude">Claude Code</option>
+                <option value="codex">Codex</option>
+                <option value="pi">Pi</option>
+                <option value="antigravity">Antigravity</option>
+              </select>
+              <input name="codes" data-i18n-placeholder="targetCodesPlaceholder" placeholder="目标错误码（可选）" />
+              <button type="submit" class="btn primary" data-i18n="recordBtn">记录锚点</button>
+            </div>
+          </form>
+          <div id="intervention-list" class="mini-list"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2 data-i18n="runCompareTitle">运行对照分析</h2>
+            <button id="btn-export-compare" class="btn" disabled data-i18n="exportCompare">导出对照报告</button>
+          </div>
+          <div class="form-grid">
+            <div class="form-row">
+              <select id="compare-mode" aria-label="Comparison mode">
+                <option value="intervention" data-i18n="modeIntervention">按锚点前后窗口对照</option>
+                <option value="cohort" data-i18n="modeCohort">按宿主横向对照</option>
+                <option value="paired" data-i18n="modePaired">单案例成对复跑对照</option>
+              </select>
+              <button id="btn-run-compare" class="btn primary" data-i18n="runCompareBtn">开始对照</button>
+            </div>
+            <div id="compare-controls-intervention" class="form-row">
+              <select id="compare-intervention" aria-label="Intervention checkpoint"></select>
+              <select id="compare-window" aria-label="Comparison window">
+                <option value="3">± 3d</option>
+                <option value="7" selected>± 7d</option>
+                <option value="14">± 14d</option>
+                <option value="30">± 30d</option>
+              </select>
+            </div>
+            <div id="compare-controls-cohort" class="form-row" hidden>
+              <select id="compare-host-a" aria-label="Cohort A host">
+                <option value="" data-i18n="earlierHalf">较早一半</option>
+                <option value="dsh">DSH</option>
+                <option value="claude">Claude Code</option>
+                <option value="codex">Codex</option>
+                <option value="pi">Pi</option>
+                <option value="antigravity">Antigravity</option>
+              </select>
+              <span class="muted" style="flex:0 0 auto">vs</span>
+              <select id="compare-host-b" aria-label="Cohort B host">
+                <option value="" data-i18n="recentHalf">较近一半</option>
+                <option value="dsh">DSH</option>
+                <option value="claude">Claude Code</option>
+                <option value="codex">Codex</option>
+                <option value="pi">Pi</option>
+                <option value="antigravity">Antigravity</option>
+              </select>
+            </div>
+            <div id="compare-controls-paired" class="form-row" hidden>
+              <select id="compare-session-a" aria-label="Original session"></select>
+              <span class="muted" style="flex:0 0 auto">→</span>
+              <select id="compare-session-b" aria-label="Replay session"></select>
+            </div>
+          </div>
+          <div id="compare-output" class="compare-output">
+            <p class="empty" data-i18n="compareEmpty">选择优化锚点、双宿主或成对会话后点击「开始对照」，查看 6 组确定性指标变化与混杂变量提示。</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: RULES LAB -->
+    <section class="panel" id="tab-rules" role="tabpanel">
+      <div class="split-2">
+        <div class="card">
+          <div class="card-head">
+            <h2 data-i18n="rulesLabTitle">声明式诊断规则（trajectory-rules/v1）</h2>
+            <div class="actions">
+              <span id="rules-syntax-pill" class="badge good">JSON OK</span>
+              <button id="btn-rules-template" class="btn" data-i18n="loadTemplate">示例模板</button>
+              <button id="btn-rules-copy" class="btn" data-i18n="copyJson">复制</button>
+              <button id="btn-rules-download" class="btn" data-i18n="downloadRules">下载 rules.json</button>
+              <button id="btn-rules-replay" class="btn primary" data-i18n="dryRunReplay">试跑回放 (Dry-Run)</button>
+            </div>
+          </div>
+          <p class="muted" id="rules-active-info"></p>
+          <textarea id="rules-editor" spellcheck="false" rows="20" aria-label="Declarative rules JSON editor"></textarea>
+        </div>
+        <div class="card">
+          <div class="card-head">
+            <h2 data-i18n="replayResultsTitle">回放结果与命中样本</h2>
+            <span class="muted" data-i18n="rulesGuardNote">纯声明式校验 · 不篡改原生 Observed 事实</span>
+          </div>
+          <div id="rules-replay-output">
+            <p class="empty" data-i18n="rulesEmpty">编辑左侧 JSON 规则并点击「试跑回放」，即可在不改源码的情况下检验规则在历史会话上的归因提升与误报情况。</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 5: ACCEPTANCE EVAL -->
+    <section class="panel" id="tab-acceptance" role="tabpanel">
+      <div class="card">
+        <div class="card-head">
+          <h2 data-i18n="acceptanceTitle">任务验收 Eval（切点冻结 · 反幻觉引用校验）</h2>
+          <div class="actions">
+            <select id="accept-session-select" aria-label="Session for acceptance evaluation"></select>
+            <button id="btn-prepare-packet" class="btn primary" data-i18n="preparePacket">制备冻结证据包</button>
+            <button id="btn-copy-packet-prompt" class="btn" disabled data-i18n="copyPromptPacket">复制评审包 + Prompt</button>
+            <button id="btn-toggle-json-import" class="btn" disabled data-i18n="importModelJson">导入模型 Verdict JSON</button>
+          </div>
+        </div>
+        <div id="accept-import-drawer" class="import-drawer" hidden>
+          <div class="card-head" style="margin-bottom:6px;">
+            <strong data-i18n="pasteVerdictJson">粘贴模型返回的 Verdict JSON</strong>
+            <div class="actions">
+              <input id="accept-model-name" placeholder="模型标识（可选，如 deepseek-chat / claude-sonnet）" />
+              <button id="btn-verify-imported" class="btn primary" data-i18n="verifyImportBtn">校验并保存模型判定</button>
+            </div>
+          </div>
+          <textarea id="accept-json-input" rows="7" spellcheck="false" placeholder='{"packetId":"...","verdicts":[{"criterion":"C1","status":"met","evidence":[5],"reason":"..."}]}'></textarea>
+        </div>
+        <div id="acceptance-workspace">
+          <p class="empty" data-i18n="acceptanceEmpty">选择会话并制备冻结证据包，点击左侧证据卡片上的「+ 引用 #seq」直接绑定到右侧判据，或导入模型判定 JSON 执行强制反幻觉校验。</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="read-dialog" class="dialog" aria-labelledby="read-dialog-title">
+    <div class="dialog-head">
+      <strong id="read-dialog-title">记录原文</strong>
+      <div class="actions">
+        <button id="read-dialog-copy" class="btn" data-i18n="copyText">复制原文</button>
+        <button id="read-dialog-close" class="btn" data-i18n="close">关闭</button>
+      </div>
+    </div>
+    <div class="progress-track"><div id="read-dialog-progress" class="progress-fill"></div></div>
+    <pre id="read-dialog-body" class="code-box"></pre>
+    <div class="dialog-foot">
+      <span id="read-dialog-meta" class="muted"></span>
+      <button id="read-dialog-more" class="btn primary" hidden data-i18n="readMore">继续读取下一段</button>
+    </div>
+  </dialog>
+
+  <dialog id="shortcuts-dialog" class="dialog dialog-sm" aria-labelledby="shortcuts-title">
+    <div class="dialog-head">
+      <strong id="shortcuts-title" data-i18n="shortcutsTitle">键盘快捷键</strong>
+      <button id="shortcuts-close" class="btn" data-i18n="close">关闭</button>
+    </div>
+    <table class="shortcuts-table">
+      <tbody>
+        <tr><td><kbd>1</kbd> – <kbd>5</kbd></td><td data-i18n="scTabs">切换 5 个工作台页签</td></tr>
+        <tr><td><kbd>/</kbd> / <kbd>⌘K</kbd></td><td data-i18n="scSearch">聚焦全局搜索框</td></tr>
+        <tr><td><kbd>j</kbd> / <kbd>k</kbd> / <kbd>↑</kbd> <kbd>↓</kbd></td><td data-i18n="scNav">在会话列表中上下切换并加载</td></tr>
+        <tr><td><kbd>r</kbd></td><td data-i18n="scRefresh">刷新当前数据</td></tr>
+        <tr><td><kbd>?</kbd></td><td data-i18n="scHelp">打开快捷键说明</td></tr>
+        <tr><td><kbd>Esc</kbd></td><td data-i18n="scEsc">关闭弹窗或退出搜索</td></tr>
+      </tbody>
+    </table>
+  </dialog>
+
+  <div id="toast-stack" class="toast-stack" aria-live="polite" aria-atomic="true"></div>
+
+  <script id="workbench-bootstrap" type="application/json">__WORKBENCH_BOOTSTRAP__</script>
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

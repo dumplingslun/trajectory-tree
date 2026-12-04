@@ -101,7 +101,18 @@ Eval 从日常任务的记录中提取指标，与轨迹树共用数据和切点
 
 ## 快速开始
 
-从仓库根目录操作。插件包自身声明 Node.js 18+，但 DSH 0.2.2 起的宿主需要 Node.js 24.9+；其他宿主的工具与独立视图需要 Node.js 20+。
+从仓库根目录操作。插件包自身声明 Node.js 18+，但 DSH 0.2.2 起的宿主需要 Node.js 24.9+；其他宿主的工具、统一 CLI 与跨宿主本地工作台需要 Node.js 20+。
+
+```sh
+# 体检本机宿主与会话发现
+node bin/trajectory-tree.mjs doctor
+
+# 列出本机跨宿主会话（只读）
+node bin/trajectory-tree.mjs list --days 7
+
+# 启动本地跨宿主工作台（总览 · 会话轨迹 · 优化对照 · 规则实验室 · 任务验收）
+node bin/trajectory-tree.mjs workbench --port 3090 --open
+```
 
 | 宿主 | 会话 Eval | 项目总览 | 代码执行 |
 | --- | --- | --- | --- |

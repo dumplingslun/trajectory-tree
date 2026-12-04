@@ -86,6 +86,12 @@ jobs:
           view/assets/pi-host-test.mjs
           view/assets/codex-host-test.mjs
           lib/i18n-test.mjs
+          test/host-discovery-test.mjs
+          test/cli-test.mjs
+          test/custom-rules-test.mjs
+          test/cohort-compare-test.mjs
+          test/acceptance-packet-test.mjs
+          test/workbench-test.mjs
           view/assets/ui-locale-test.mjs
           scripts/ui-literals-test.mjs
           lib/tool-behavior-test.mjs

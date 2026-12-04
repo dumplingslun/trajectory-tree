@@ -1,0 +1,22 @@
+{
+  "name": "trajectory-tree",
+  "version": "0.2.9",
+  "private": true,
+  "type": "module",
+  "description": "Execution trajectory visualization, cross-host Eval and root-cause diagnostics for AI coding agents",
+  "bin": {
+    "trajectory-tree": "./bin/trajectory-tree.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "cli": "node bin/trajectory-tree.mjs",
+    "workbench": "node bin/trajectory-tree.mjs workbench",
+    "doctor": "node bin/trajectory-tree.mjs doctor",
+    "list": "node bin/trajectory-tree.mjs list",
+    "test:evolution": "node --test test/host-discovery-test.mjs test/cli-test.mjs test/custom-rules-test.mjs test/cohort-compare-test.mjs test/acceptance-packet-test.mjs test/workbench-test.mjs",
+    "test:hygiene": "node --test test/hygiene-test.mjs test/complexity/code-status-test.mjs"
+  },
+  "license": "MIT"
+}
